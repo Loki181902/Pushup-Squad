@@ -258,7 +258,12 @@ async function bootUser(){
   const { data: p } = await db.from('profiles').select('id,display_name').eq('id', me.id).maybeSingle();
   profile = p || { display_name: me.email.split('@')[0] };
   const { data: membership, error } = await db.from('squad_members').select('squad_id, squads(id,name,join_code)').eq('user_id', me.id).limit(1).maybeSingle();
-  if(error){ show('authView'); return; }
+  if(error){
+    // Keep the join/create options available even if the membership lookup is blocked.
+    show('onboardingView');
+    showMsg($('onboardMsg'), 'We could not check your current squad membership. You can still try joining with your invite code. If joining fails, please check the Supabase squad_members permissions.', 'error');
+    return;
+  }
   if(!membership){ show('onboardingView'); return; }
   squad = membership.squads;
   await openSquad();
